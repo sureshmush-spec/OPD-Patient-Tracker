@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+opd-tracker/node_modules/
+opd-tracker-backend/node_modules/
+
+# Build output
+opd-tracker/build/
+opd-tracker/.env.local
+opd-tracker/.env.development.local
+opd-tracker/.env.test.local
+opd-tracker/.env.production.local
+
+# Runtime data
+opd-tracker-backend/data.json
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+*.swp
+*.swo

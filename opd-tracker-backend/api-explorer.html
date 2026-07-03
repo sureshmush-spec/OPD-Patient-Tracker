@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPD Tracker — API Explorer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; font-size: 14px; }
+    header { background: #1e293b; padding: 14px 24px; border-bottom: 1px solid #334155; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 17px; font-weight: 700; color: #38bdf8; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block; flex-shrink: 0; }
+    .status-dot.online { background: #22c55e; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    #serverStatus { font-size: 12px; color: #64748b; }
+    .base-url-input { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 4px 10px; color: #94a3b8; font-size: 12px; font-family: monospace; width: 220px; outline: none; }
+    .layout { display: flex; height: calc(100vh - 53px); }
+    .sidebar { width: 280px; background: #1e293b; border-right: 1px solid #334155; overflow-y: auto; flex-shrink: 0; }
+    .sidebar-section { border-bottom: 1px solid #334155; padding: 10px 0; }
+    .sidebar-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #64748b; padding: 0 16px 6px; }
+    .ep-btn { width: 100%; text-align: left; padding: 7px 16px; background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 8px; transition: background 0.15s; font-family: inherit; }
+    .ep-btn:hover { background: #334155; color: #e2e8f0; }
+    .ep-btn.active { background: #0f172a; color: #38bdf8; border-left: 3px solid #38bdf8; }
+    .badge { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px; flex-shrink: 0; min-width: 44px; text-align: center; }
+    .GET    { background: #14532d; color: #86efac; }
+    .POST   { background: #1e3a5f; color: #93c5fd; }
+    .PATCH  { background: #713f12; color: #fde68a; }
+    .PUT    { background: #4c1d95; color: #c4b5fd; }
+    .DELETE { background: #7f1d1d; color: #fca5a5; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .req-bar { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
+    .url-box { flex: 1; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 12px; font-family: monospace; font-size: 13px; color: #a5f3fc; outline: none; }
+    .url-box:focus { border-color: #38bdf8; }
+    .send-btn { background: #0284c7; color: white; border: none; padding: 8px 22px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .send-btn:hover { background: #0369a1; }
+    .body-wrap { background: #1e293b; border-bottom: 1px solid #334155; padding: 10px 20px; display: none; }
+    .body-wrap.show { display: block; }
+    .body-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 6px; }
+    .body-ta { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px 12px; font-family: monospace; font-size: 12px; color: #e2e8f0; resize: vertical; min-height: 80px; outline: none; }
+    .body-ta:focus { border-color: #38bdf8; }
+    .resp-area { flex: 1; overflow: auto; padding: 20px; }
+    .resp-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .s-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .s-2xx { background: #14532d; color: #86efac; }
+    .s-4xx { background: #7f1d1d; color: #fca5a5; }
+    .s-err { background: #7f1d1d; color: #fca5a5; }
+    .resp-time { font-size: 12px; color: #64748b; }
+    .resp-count { font-size: 12px; color: #64748b; }
+    .copy-btn { margin-left: auto; background: #334155; color: #94a3b8; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; font-family: inherit; }
+    .copy-btn:hover { background: #475569; color: #e2e8f0; }
+    pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 12px; line-height: 1.7; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+    .jk { color: #93c5fd; }
+    .js { color: #86efac; }
+    .jn { color: #fde68a; }
+    .jb { color: #f9a8d4; }
+    .jnull { color: #94a3b8; }
+    .placeholder { text-align: center; padding: 60px 20px; color: #475569; }
+    .placeholder-icon { font-size: 52px; margin-bottom: 14px; }
+    .placeholder-title { font-size: 16px; font-weight: 600; color: #64748b; margin-bottom: 8px; }
+    .placeholder-sub { font-size: 13px; line-height: 1.6; }
+    .shortcut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+    .shortcut { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; text-align: left; cursor: pointer; font-family: inherit; color: #94a3b8; font-size: 12px; transition: border-color 0.2s; }
+    .shortcut:hover { border-color: #38bdf8; color: #e2e8f0; }
+    .shortcut-method { font-size: 10px; font-weight: 700; margin-bottom: 4px; }
+    .shortcut-path { font-family: monospace; font-size: 11px; color: #a5f3fc; }
+    .hint-tag { font-size: 11px; color: #64748b; background: #1e293b; padding: 2px 8px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="status-dot" id="statusDot"></span>
+  <h1>&#127973; OPD Tracker &#8212; API Explorer</h1>
+  <span style="font-size:12px;color:#64748b;">Base URL:</span>
+  <input class="base-url-input" id="baseUrl" value="http://localhost:5000" oninput="checkServer()" />
+  <span id="serverStatus">checking&#8230;</span>
+  <span style="margin-left:auto;font-size:11px;color:#475569;">24 endpoints</span>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128272; Auth (1)</div>
+      <button class="ep-btn" data-method="POST" data-path="/api/auth/login"
+        data-body='{"userId":"u1"}'>
+        <span class="badge POST">POST</span>/api/auth/login
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#127973; Stages (1)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/stages">
+        <span class="badge GET">GET</span>/api/stages
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#129657; Specializations (1)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/specializations">
+        <span class="badge GET">GET</span>/api/specializations
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128100; Users (4)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/users">
+        <span class="badge GET">GET</span>/api/users
+      </button>
+      <button class="ep-btn" data-method="POST" data-path="/api/users"
+        data-body='{"name":"Dr. Priya Sharma","role":"doctor","email":"priya@hospital.com","phone":"9876543210","specialization":"Cardiology"}'>
+        <span class="badge POST">POST</span>/api/users
+      </button>
+      <button class="ep-btn" data-method="PATCH" data-path="/api/users/:id"
+        data-prompt="User ID (e.g. u3)"
+        data-body='{"name":"Dr. Priya Sharma","email":"priya@hospital.com","phone":"9876543210","specialization":"Neurology"}'>
+        <span class="badge PATCH">PATCH</span>/api/users/:id
+      </button>
+      <button class="ep-btn" data-method="DELETE" data-path="/api/users/:id"
+        data-prompt="User ID to delete">
+        <span class="badge DELETE">DELETE</span>/api/users/:id
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128101; Patients (7)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/patients">
+        <span class="badge GET">GET</span>/api/patients
+      </button>
+      <button class="ep-btn" data-method="GET" data-path="/api/patients/:id"
+        data-prompt="Patient ID (e.g. P1A2B3C4)">
+        <span class="badge GET">GET</span>/api/patients/:id
+      </button>
+      <button class="ep-btn" data-method="POST" data-path="/api/patients"
+        data-body='{"name":"Ravi Kumar","age":45,"phone":"9876543210","chiefComplaint":"Fever and cough","gender":"Male","priority":"normal","visitType":"OPD","assignedDoctor":"","consentGiven":true}'>
+        <span class="badge POST">POST</span>/api/patients
+      </button>
+      <button class="ep-btn" data-method="POST" data-path="/api/patients/:id/checkout"
+        data-prompt="Patient ID" data-body='{"notes":"Stage completed successfully"}'>
+        <span class="badge POST">POST</span>/api/patients/:id/checkout
+      </button>
+      <button class="ep-btn" data-method="POST" data-path="/api/patients/:id/skip-stage"
+        data-prompt="Patient ID" data-body='{"stageId":"diagnostics","reason":"Not required for this case"}'>
+        <span class="badge POST">POST</span>/api/patients/:id/skip-stage
+      </button>
+      <button class="ep-btn" data-method="PATCH" data-path="/api/patients/:id/notes"
+        data-prompt="Patient ID" data-body='{"stageId":"consultation","notes":"Patient has mild fever, prescribed paracetamol"}'>
+        <span class="badge PATCH">PATCH</span>/api/patients/:id/notes
+      </button>
+      <button class="ep-btn" data-method="DELETE" data-path="/api/patients/:id"
+        data-prompt="Patient ID to delete">
+        <span class="badge DELETE">DELETE</span>/api/patients/:id
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128276; Alerts (3)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/alerts">
+        <span class="badge GET">GET</span>/api/alerts
+      </button>
+      <button class="ep-btn" data-method="PATCH" data-path="/api/alerts/:id/acknowledge"
+        data-prompt="Alert ID (e.g. A1B2C3D4)" data-body='{"acknowledgedBy":"Dr. Admin"}'>
+        <span class="badge PATCH">PATCH</span>/api/alerts/:id/acknowledge
+      </button>
+      <button class="ep-btn" data-method="PATCH" data-path="/api/alerts/:id/escalate"
+        data-prompt="Alert ID" data-body='{}'>
+        <span class="badge PATCH">PATCH</span>/api/alerts/:id/escalate
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#9881;&#65039; Settings (3)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/settings/thresholds">
+        <span class="badge GET">GET</span>/api/settings/thresholds
+      </button>
+      <button class="ep-btn" data-method="PUT" data-path="/api/settings/thresholds/:stageId"
+        data-prompt="Stage ID (e.g. consultation)" data-body='{"minutes":25}'>
+        <span class="badge PUT">PUT</span>/api/settings/thresholds/:stageId
+      </button>
+      <button class="ep-btn" data-method="PUT" data-path="/api/settings/thresholds"
+        data-body='{"registration":15,"triage":10,"consultation":30,"diagnostics":45,"pharmacy":20,"billing":15,"discharge":10}'>
+        <span class="badge PUT">PUT</span>/api/settings/thresholds (bulk)
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128200; Reports (2)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/reports/summary">
+        <span class="badge GET">GET</span>/api/reports/summary
+      </button>
+      <button class="ep-btn" data-method="GET" data-path="/api/reports/by-stage">
+        <span class="badge GET">GET</span>/api/reports/by-stage
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">&#128295; Admin (2)</div>
+      <button class="ep-btn" data-method="GET" data-path="/api/admin/export">
+        <span class="badge GET">GET</span>/api/admin/export
+      </button>
+      <button class="ep-btn" data-method="DELETE" data-path="/api/admin/clear-patients"
+        data-confirm="WARNING: This will permanently delete ALL patient data and reset the token counter. Continue?">
+        <span class="badge DELETE">DELETE</span>/api/admin/clear-patients
+      </button>
+    </div>
+
+  </nav>
+
+  <!-- MAIN PANEL -->
+  <div class="main">
+
+    <div class="req-bar">
+      <span id="methodBadge" class="badge GET" style="font-size:12px;padding:4px 8px;">GET</span>
+      <input class="url-box" id="urlBox" value="http://localhost:5000/api/stages" />
+      <button class="send-btn" onclick="sendRequest()">&#9654; Send</button>
+    </div>
+
+    <div class="body-wrap" id="bodyWrap">
+      <div class="body-label">Request Body (JSON)</div>
+      <textarea class="body-ta" id="bodyInput" rows="4"></textarea>
+    </div>
+
+    <div class="resp-area" id="respArea">
+      <div class="placeholder">
+        <div class="placeholder-icon">&#128299;</div>
+        <div class="placeholder-title">API Explorer</div>
+        <div class="placeholder-sub">
+          Select an endpoint from the sidebar, or click a quick-start below.<br/>
+          Make sure the backend is running on <code style="color:#a5f3fc">http://localhost:5000</code>
+        </div>
+        <div class="shortcut-grid">
+          <button class="shortcut" onclick="quickFire('GET','/api/stages')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/stages</div>
+            <div style="margin-top:4px;font-size:11px;">All OPD stages</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/patients')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/patients</div>
+            <div style="margin-top:4px;font-size:11px;">All patients</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/users')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/users</div>
+            <div style="margin-top:4px;font-size:11px;">All users</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/specializations')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/specializations</div>
+            <div style="margin-top:4px;font-size:11px;">Doctor specializations</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/alerts')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/alerts</div>
+            <div style="margin-top:4px;font-size:11px;">All alerts</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/reports/summary')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/reports/summary</div>
+            <div style="margin-top:4px;font-size:11px;">Daily summary</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/settings/thresholds')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/settings/thresholds</div>
+            <div style="margin-top:4px;font-size:11px;">Time thresholds</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/reports/by-stage')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/reports/by-stage</div>
+            <div style="margin-top:4px;font-size:11px;">Stage analytics</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('GET','/api/admin/export')">
+            <div class="shortcut-method GET">GET</div>
+            <div class="shortcut-path">/api/admin/export</div>
+            <div style="margin-top:4px;font-size:11px;">Export all data (JSON)</div>
+          </button>
+          <button class="shortcut" onclick="quickFire('POST','/api/auth/login','')">
+            <div class="shortcut-method POST">POST</div>
+            <div class="shortcut-path">/api/auth/login</div>
+            <div style="margin-top:4px;font-size:11px;">Login as user</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  var currentMethod = 'GET';
+
+  // Endpoint descriptions for response hints
+  var HINTS = {
+    'POST /api/auth/login':                    'Returns user object + mock JWT token',
+    'GET /api/stages':                         'Returns 7 OPD workflow stages with thresholds',
+    'GET /api/specializations':                'Returns 19 doctor specialization options',
+    'GET /api/users':                          'Returns all users (all roles)',
+    'POST /api/users':                         'Creates a new user; role cannot be super_admin',
+    'PATCH /api/users/:id':                    'Updates name/email/phone/active/specialization',
+    'DELETE /api/users/:id':                   'Permanently deletes a user (not super_admin)',
+    'GET /api/patients':                       'Returns all patients, newest first',
+    'GET /api/patients/:id':                   'Returns single patient with full stage history',
+    'POST /api/patients':                      'Registers patient, assigns token, starts registration stage',
+    'POST /api/patients/:id/checkout':         'Completes current stage, advances to next',
+    'POST /api/patients/:id/skip-stage':       'Marks a pending stage as skipped',
+    'PATCH /api/patients/:id/notes':           'Adds/updates notes for a specific stage',
+    'DELETE /api/patients/:id':                'Permanently removes a patient record',
+    'GET /api/alerts':                         'Returns all alerts, newest first',
+    'PATCH /api/alerts/:id/acknowledge':       'Marks alert as acknowledged',
+    'PATCH /api/alerts/:id/escalate':          'Marks alert as escalated',
+    'GET /api/settings/thresholds':            'Returns current alert thresholds per stage (minutes)',
+    'PUT /api/settings/thresholds/:stageId':   'Updates threshold for a single stage',
+    'PUT /api/settings/thresholds':            'Bulk-updates all stage thresholds at once',
+    'GET /api/reports/summary':                'Total, completed, active patients + avg visit time',
+    'GET /api/reports/by-stage':               'Per-stage avg time, threshold, breach count',
+    'GET /api/admin/export':                   'Downloads full data snapshot as JSON',
+    'DELETE /api/admin/clear-patients':        'Clears all patients, alerts, resets token counter'
+  };
+
+  // Server health check
+  function checkServer() {
+    var base = document.getElementById('baseUrl').value.trim();
+    var dot  = document.getElementById('statusDot');
+    var lbl  = document.getElementById('serverStatus');
+    fetch(base + '/api/stages', { signal: AbortSignal.timeout(3000) })
+      .then(function(r) {
+        if (r.ok) {
+          dot.classList.add('online');
+          lbl.textContent = 'Server online';
+          lbl.style.color = '#22c55e';
+        } else { throw new Error(); }
+      })
+      .catch(function() {
+        dot.classList.remove('online');
+        lbl.textContent = 'Server offline';
+        lbl.style.color = '#ef4444';
+      });
+  }
+  checkServer();
+  setInterval(checkServer, 10000);
+
+  // Sidebar button wiring
+  document.querySelectorAll('.ep-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var method     = btn.dataset.method;
+      var rawPath    = btn.dataset.path;
+      var body       = btn.dataset.body || '';
+      var promptMsg  = btn.dataset.prompt || '';
+      var confirmMsg = btn.dataset.confirm || '';
+
+      if (confirmMsg && !window.confirm(confirmMsg)) return;
+
+      var path = rawPath;
+      if (rawPath.includes(':id') || rawPath.includes(':stageId')) {
+        var val = window.prompt(promptMsg || 'Enter ID');
+        if (val === null) return;
+        path = rawPath.replace(':id', val).replace(':stageId', val);
+      }
+
+      document.querySelectorAll('.ep-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+
+      setMethod(method);
+      var base = document.getElementById('baseUrl').value.trim();
+      document.getElementById('urlBox').value = base + path;
+
+      if (body) {
+        try { document.getElementById('bodyInput').value = JSON.stringify(JSON.parse(body), null, 2); }
+        catch(e) { document.getElementById('bodyInput').value = body; }
+      } else {
+        document.getElementById('bodyInput').value = '';
+      }
+    });
+  });
+
+  // Quick-fire shortcuts
+  function quickFire(method, path, body) {
+    setMethod(method);
+    var base = document.getElementById('baseUrl').value.trim();
+    document.getElementById('urlBox').value = base + path;
+    if (body) {
+      try { document.getElementById('bodyInput').value = JSON.stringify(JSON.parse(body), null, 2); }
+      catch(e) { document.getElementById('bodyInput').value = body; }
+    } else {
+      document.getElementById('bodyInput').value = '';
+    }
+    sendRequest();
+  }
+
+  // Method badge
+  function setMethod(m) {
+    currentMethod = m;
+    var badge = document.getElementById('methodBadge');
+    badge.textContent = m;
+    badge.className = 'badge ' + m;
+    document.getElementById('bodyWrap').classList.toggle('show', ['POST','PATCH','PUT'].includes(m));
+  }
+
+  // Send request
+  function sendRequest() {
+    var url     = document.getElementById('urlBox').value.trim();
+    var method  = currentMethod;
+    var bodyRaw = document.getElementById('bodyInput').value.trim();
+    if (!url) return;
+
+    var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+    if (['POST','PATCH','PUT'].includes(method) && bodyRaw) {
+      try { opts.body = JSON.stringify(JSON.parse(bodyRaw)); }
+      catch(e) { opts.body = bodyRaw; }
+    }
+
+    var area = document.getElementById('respArea');
+    area.innerHTML = '<div style="color:#64748b;padding:40px;text-align:center;font-size:13px;">Sending request&#8230;</div>';
+
+    var t0 = Date.now();
+    fetch(url, opts)
+      .then(function(res) {
+        var ms = Date.now() - t0;
+        return res.text().then(function(text) {
+          var data;
+          try { data = JSON.parse(text); } catch(e) { data = text; }
+
+          var isArr = Array.isArray(data);
+          var count = isArr ? (data.length + ' item' + (data.length !== 1 ? 's' : '')) : '';
+          var cls   = res.ok ? 's-2xx' : 's-4xx';
+
+          // Derive hint key from URL
+          var base2   = document.getElementById('baseUrl').value.trim();
+          var urlPath = url.replace(base2, '');
+          // Normalise dynamic segments
+          var hintKey = method + ' ' + urlPath
+            .replace(/\/[a-f0-9]{8,}/gi, '/:id')
+            .replace(/\/P[A-Z0-9]{8}/g, '/:id')
+            .replace(/\/A[A-Z0-9]{8}/g, '/:id')
+            .replace(/\/u[a-z0-9]+/g, '/:id')
+            .replace(/\/(registration|triage|consultation|diagnostics|pharmacy|billing|discharge)$/, '/:stageId');
+          var hint = HINTS[hintKey] || HINTS[method + ' ' + urlPath] || '';
+
+          var hintHtml = hint
+            ? '<span class="hint-tag">' + hint + '</span>'
+            : '';
+
+          area.innerHTML =
+            '<div class="resp-meta">' +
+              '<span class="s-badge ' + cls + '">' + res.status + ' ' + res.statusText + '</span>' +
+              '<span class="resp-time">' + ms + ' ms</span>' +
+              (count ? '<span class="resp-count">' + count + '</span>' : '') +
+              hintHtml +
+              '<button class="copy-btn" onclick="copyResp()">Copy</button>' +
+            '</div>' +
+            '<pre id="respPre">' + syntaxHL(typeof data === 'string' ? data : JSON.stringify(data, null, 2)) + '</pre>';
+        });
+      })
+      .catch(function(err) {
+        var ms = Date.now() - t0;
+        area.innerHTML =
+          '<div class="resp-meta">' +
+            '<span class="s-badge s-err">Network Error</span>' +
+            '<span class="resp-time">' + ms + ' ms</span>' +
+          '</div>' +
+          '<pre style="color:#fca5a5;">' + err.message + '\n\nMake sure the backend is running:\n  cd opd-tracker-backend\n  npm start</pre>';
+      });
+  }
+
+  // Syntax highlight JSON
+  function syntaxHL(json) {
+    var s = json
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    // Colorise keys, strings, numbers, booleans, null
+    s = s.replace(/"([^"\\]|\\.)*"(\s*:)?/g, function(m) {
+      return m.slice(-1) === ':'
+        ? '<span class="jk">' + m + '</span>'
+        : '<span class="js">' + m + '</span>';
+    });
+    s = s.replace(/\b(true|false)\b/g, '<span class="jb">$1</span>');
+    s = s.replace(/\bnull\b/g, '<span class="jnull">null</span>');
+    s = s.replace(/(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, function(m, p, offset, str) {
+      // Only colour if not inside a string span
+      return '<span class="jn">' + m + '</span>';
+    });
+    return s;
+  }
+
+  // Copy response to clipboard
+  function copyResp() {
+    var pre = document.getElementById('respPre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function() {
+      var btn = document.querySelector('.copy-btn');
+      if (btn) {
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = 'Copy'; }, 2000);
+      }
+    });
+  }
+
+  // Enter key on URL box sends request
+  document.getElementById('urlBox').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendRequest();
+  });
+</script>
+</body>
+</html>
